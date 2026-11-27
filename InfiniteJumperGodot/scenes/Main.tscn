@@ -1,0 +1,102 @@
+[gd_scene load_steps=17 format=2]
+
+[ext_resource path="res://scripts/Main.cs" type="Script" id=1]
+[ext_resource path="res://scripts/CameraFollow.cs" type="Script" id=2]
+[ext_resource path="res://scripts/Background.cs" type="Script" id=3]
+[ext_resource path="res://scenes/Platform.tscn" type="PackedScene" id=4]
+[ext_resource path="res://scenes/Player.tscn" type="PackedScene" id=5]
+[ext_resource path="res://scenes/Coin.tscn" type="PackedScene" id=6]
+[ext_resource path="res://scenes/Bear.tscn" type="PackedScene" id=7]
+[ext_resource path="res://assets/niebo.png" type="Texture" id=8]
+[ext_resource path="res://assets/chmury.png" type="Texture" id=9]
+[ext_resource path="res://assets/gory.png" type="Texture" id=10]
+[ext_resource path="res://assets/Font.tres" type="DynamicFont" id=11]
+[ext_resource path="res://assets/FontOutline.tres" type="DynamicFont" id=12]
+[ext_resource path="res://assets/music.mp3" type="AudioStream" id=13]
+[ext_resource path="res://assets/startMusic.mp3" type="AudioStream" id=14]
+[ext_resource path="res://assets/die.wav" type="AudioStream" id=15]
+[ext_resource path="res://assets/coin.wav" type="AudioStream" id=16]
+
+[node name="Main" type="Node2D"]
+script = ExtResource( 1 )
+PlatformScene = ExtResource( 4 )
+
+[node name="Background" type="ParallaxBackground" parent="."]
+script = ExtResource( 3 )
+
+[node name="Sky" type="ParallaxLayer" parent="Background"]
+motion_scale = Vector2( 0, 0 )
+
+[node name="Sprite" type="Sprite" parent="Background/Sky"]
+texture = ExtResource( 8 )
+centered = false
+
+[node name="Clouds" type="ParallaxLayer" parent="Background"]
+motion_scale = Vector2( 0, 0 )
+motion_mirroring = Vector2( 2646, 0 )
+
+[node name="Sprite" type="Sprite" parent="Background/Clouds"]
+texture = ExtResource( 9 )
+centered = false
+
+[node name="Mountains" type="ParallaxLayer" parent="Background"]
+motion_scale = Vector2( 0, 0 )
+motion_mirroring = Vector2( 2646, 0 )
+
+[node name="Sprite" type="Sprite" parent="Background/Mountains"]
+texture = ExtResource( 10 )
+centered = false
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="InitialPlatform" parent="World" instance=ExtResource( 4 )]
+position = Vector2( 0, 512 )
+Size = Vector2( 1024, 32 )
+
+[node name="Player" parent="World" instance=ExtResource( 5 )]
+
+[node name="Coin" parent="World" instance=ExtResource( 6 )]
+
+[node name="Bear" parent="World" instance=ExtResource( 7 )]
+
+[node name="Camera" type="Camera2D" parent="."]
+anchor_mode = 0
+current = true
+script = ExtResource( 2 )
+Target = NodePath("../World/Player")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="HudLabel" type="Label" parent="Hud"]
+margin_left = 10.0
+margin_top = 10.0
+custom_fonts/font = ExtResource( 11 )
+
+[node name="Fade" type="ColorRect" parent="Hud"]
+modulate = Color( 1, 1, 1, 0 )
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color( 1, 0, 0, 1 )
+
+[node name="StartLabel" type="Label" parent="Hud"]
+anchor_right = 1.0
+margin_top = 375.0
+margin_bottom = 415.0
+custom_fonts/font = ExtResource( 12 )
+text = "Press SPACE"
+align = 1
+
+[node name="FadeTween" type="Tween" parent="."]
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 13 )
+
+[node name="StartMusic" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 14 )
+
+[node name="DieSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 15 )
+
+[node name="CoinSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource( 16 )

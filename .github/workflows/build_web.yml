@@ -1,0 +1,123 @@
+name: Build Web (Godot 3.x mono)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [ main, master ]
+  push:
+    branches: [ master ]
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-web:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve latest Godot 3.x stable release
+        id: godot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/godotengine/godot/releases?per_page=100" \
+            --jq '[.[] | select(.tag_name | test("^3\\..*-stable$"))][0].tag_name')
+          if [ -z "$tag" ]; then echo "No Godot 3.x stable release found"; exit 1; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "templates_dir=$(echo "$tag" | tr '-' '.').mono" >> "$GITHUB_OUTPUT"
+          echo "Using Godot $tag"
+
+      - name: Download Godot mono (win64) and export templates
+        run: |
+          tag="${{ steps.godot.outputs.tag }}"
+          base="https://github.com/godotengine/godot/releases/download/$tag"
+          curl -fsSL -o godot.zip "$base/Godot_v${tag}_mono_win64.zip"
+          curl -fsSL -o templates.tpz "$base/Godot_v${tag}_mono_export_templates.tpz"
+          7z x godot.zip -ogodot -y > /dev/null
+          tdir="$APPDATA/Godot/templates/${{ steps.godot.outputs.templates_dir }}"
+          mkdir -p "$tdir"
+          7z x templates.tpz -otemplates_tmp -y > /dev/null
+          mv templates_tmp/templates/* "$tdir/"
+          find godot -maxdepth 3
+          exe=$(find godot -name "Godot_v*_mono_win64.exe" | head -n 1)
+          if [ -z "$exe" ]; then echo "Godot executable not found"; exit 1; fi
+          echo "GODOT=$GITHUB_WORKSPACE/$exe" >> "$GITHUB_ENV"
+
+      - name: Install software OpenGL (Mesa llvmpipe)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Runner has no GPU/OpenGL driver; Godot editor refuses to start without it
+          gh release download --repo pal1000/mesa-dist-win --pattern "mesa3d-*-release-msvc.7z" --output mesa.7z
+          7z x mesa.7z -omesa -y > /dev/null
+          cp mesa/x64/* "$(dirname "$GODOT")/"
+          ls "$(dirname "$GODOT")"
+
+      - name: Export HTML5
+        env:
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          mkdir -p build/web
+          # Log to a file so output survives if Godot hangs and gets killed
+          timeout 300 "$GODOT" --verbose --path InfiniteJumperGodot --export "HTML5" "$GITHUB_WORKSPACE/build/web/index.html" > godot_export.log 2>&1 || echo "godot exit code: $?"
+          cat godot_export.log
+          ls -la build/web
+          test -f build/web/index.html
+
+      - name: Zip build
+        run: 7z a InfiniteJumper-web.zip ./build/web/*
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: InfiniteJumper-web
+          path: InfiniteJumper-web.zip
+
+      - name: Upload site files for Pages
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-site
+          path: build/web
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: InfiniteJumper-web.zip
+
+  deploy:
+    needs: build-web
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download site files
+        uses: actions/download-artifact@v4
+        with:
+          name: web-site
+          path: site
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

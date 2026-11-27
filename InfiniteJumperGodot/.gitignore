@@ -1,0 +1,6 @@
+.import/
+.mono/
+.vs/
+.godot/
+*.translation
+mono_crash.*.json
