@@ -29,6 +29,7 @@ public class Main : Node2D
 	private Label _hud;
 	private ColorRect _fade;
 	private Label _startLabel;
+	private Button _fullscreenButton;
 	private Tween _fadeTween;
 	private AudioStreamPlayer _music;
 	private AudioStreamPlayer _startMusic;
@@ -47,6 +48,9 @@ public class Main : Node2D
 		_fade = GetNode<ColorRect>("Hud/Fade");
 		_startLabel = GetNode<Label>("Hud/StartLabel");
 		_fadeTween = GetNode<Tween>("FadeTween");
+		_fullscreenButton = GetNode<Button>("Hud/FullscreenButton");
+		_fullscreenButton.Visible = FullscreenSupported();
+		Player.IgnoreArea = _fullscreenButton;
 		_music = GetNode<AudioStreamPlayer>("Music");
 		_startMusic = GetNode<AudioStreamPlayer>("StartMusic");
 		_dieSound = GetNode<AudioStreamPlayer>("DieSound");
@@ -69,8 +73,26 @@ public class Main : Node2D
 		ResetGame();
 	}
 
+	private static bool FullscreenSupported()
+	{
+		if (!OS.HasFeature("JavaScript"))
+		{
+			return false;
+		}
+		var result = JavaScript.Eval("!!(document.fullscreenEnabled || document.webkitFullscreenEnabled)");
+		return result is bool b && b;
+	}
+
 	public override void _Input(InputEvent e)
 	{
+		if (_fullscreenButton.Visible && Player.IsPointerPress(e, out var pos)
+			&& _fullscreenButton.GetGlobalRect().HasPoint(pos))
+		{
+			OS.WindowFullscreen = !OS.WindowFullscreen;
+			GetTree().SetInputAsHandled();
+			return;
+		}
+
 		if (!_playing && Player.IsJumpPress(e))
 		{
 			StartGame();

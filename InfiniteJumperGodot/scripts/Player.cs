@@ -37,9 +37,35 @@ public class Player : KinematicBody2D
 
     private bool _jumpQueued;
 
+    public static Control IgnoreArea;
+
+    public static bool IsPointerPress(InputEvent e, out Vector2 position)
+    {
+        position = Vector2.Zero;
+        if (e is InputEventScreenTouch t && t.Pressed)
+        {
+            position = t.Position;
+            return true;
+        }
+        if (e is InputEventMouseButton m && m.Pressed && m.ButtonIndex == (int)ButtonList.Left)
+        {
+            position = m.Position;
+            return true;
+        }
+        return false;
+    }
+
     public static bool IsJumpPress(InputEvent e)
     {
-        return e.IsActionPressed("jump") || (e is InputEventScreenTouch t && t.Pressed);
+        if (IsPointerPress(e, out var pos))
+        {
+            if (IgnoreArea != null && IgnoreArea.IsVisibleInTree() && IgnoreArea.GetGlobalRect().HasPoint(pos))
+            {
+                return false;
+            }
+            return e is InputEventScreenTouch || e.IsActionPressed("jump");
+        }
+        return e.IsActionPressed("jump");
     }
 
     public override void _Input(InputEvent e)

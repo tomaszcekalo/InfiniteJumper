@@ -87,6 +87,18 @@ custom_fonts/font = ExtResource( 12 )
 text = "Press SPACE or tap the screen"
 align = 1
 
+[node name="FullscreenButton" type="Button" parent="Hud"]
+anchor_left = 1.0
+anchor_right = 1.0
+margin_left = -200.0
+margin_top = 10.0
+margin_right = -10.0
+margin_bottom = 55.0
+mouse_filter = 2
+focus_mode = 0
+custom_fonts/font = ExtResource( 11 )
+text = "Fullscreen"
+
 [node name="FadeTween" type="Tween" parent="."]
 
 [node name="Music" type="AudioStreamPlayer" parent="."]
