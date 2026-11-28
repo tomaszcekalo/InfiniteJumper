@@ -6,6 +6,7 @@ public class Player : KinematicBody2D
 
     [Export] public float RunSpeed = 176;
     [Export] public float JumpSpeed = -256;
+    [Export] public float JumpCutSpeed = -140;
     [Export] public float FallLimit = 750;
 
     public bool Running;
@@ -36,6 +37,7 @@ public class Player : KinematicBody2D
     }
 
     private bool _jumpQueued;
+    private bool _jumpHeld;
 
     public static Control IgnoreArea;
 
@@ -73,6 +75,11 @@ public class Player : KinematicBody2D
         if (IsJumpPress(e))
         {
             _jumpQueued = true;
+            _jumpHeld = true;
+        }
+        else if (e.IsActionReleased("jump") || (e is InputEventScreenTouch t && !t.Pressed))
+        {
+            _jumpHeld = false;
         }
     }
 
@@ -102,6 +109,11 @@ public class Player : KinematicBody2D
         }
 
         _velocity.x = Running ? RunSpeed : 0;
+        if (!_jumpHeld && _velocity.y < JumpCutSpeed)
+        {
+            _velocity.y = JumpCutSpeed;
+        }
+
         _velocity.y += _gravity * delta;
         _velocity = MoveAndSlide(_velocity, Vector2.Up);
     }
