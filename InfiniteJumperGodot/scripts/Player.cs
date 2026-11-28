@@ -35,14 +35,32 @@ public class Player : KinematicBody2D
         _sprite.Rotation = 0;
     }
 
+    private bool _jumpQueued;
+
+    public static bool IsJumpPress(InputEvent e)
+    {
+        return e.IsActionPressed("jump") || (e is InputEventScreenTouch t && t.Pressed);
+    }
+
+    public override void _Input(InputEvent e)
+    {
+        if (IsJumpPress(e))
+        {
+            _jumpQueued = true;
+        }
+    }
+
     public override void _PhysicsProcess(float delta)
     {
+        bool jumpPressed = _jumpQueued || Input.IsActionJustPressed("jump");
+        _jumpQueued = false;
+
         if (Position.y > FallLimit && CanJump)
         {
             CanJump = false;
             EmitSignal(nameof(Fell));
         }
-        else if (CanJump && Input.IsActionJustPressed("jump"))
+        else if (CanJump && jumpPressed)
         {
             if (IsOnFloor())
             {

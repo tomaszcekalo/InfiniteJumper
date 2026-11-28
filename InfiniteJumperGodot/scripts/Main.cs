@@ -69,16 +69,19 @@ public class Main : Node2D
 		ResetGame();
 	}
 
+	public override void _Input(InputEvent e)
+	{
+		if (!_playing && Player.IsJumpPress(e))
+		{
+			StartGame();
+		}
+	}
+
 	public override void _Process(float delta)
 	{
 		if (Input.IsActionJustPressed("ui_cancel"))
 		{
 			GetTree().Quit();
-		}
-
-		if (!_playing && Input.IsActionPressed("jump"))
-		{
-			StartGame();
 		}
 
 		RecyclePlatforms();
