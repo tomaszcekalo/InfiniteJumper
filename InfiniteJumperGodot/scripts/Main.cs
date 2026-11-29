@@ -67,8 +67,8 @@ public class Main : Node2D
 		_bear.Connect(nameof(Bear.PlayerTouched), this, nameof(Lose));
 		_coin.Connect(nameof(Coin.Collected), this, nameof(OnCoinCollected));
 		_fadeTween.Connect("tween_all_completed", this, nameof(ResetGame));
-		_music.Connect("finished", _music, "play");
-		_startMusic.Connect("finished", _startMusic, "play");
+		_music.Connect("finished", this, nameof(OnMusicFinished));
+		_startMusic.Connect("finished", this, nameof(OnStartMusicFinished));
 
 		ResetGame();
 	}
@@ -112,6 +112,22 @@ public class Main : Node2D
 		{
 			var time = System.TimeSpan.FromMilliseconds(OS.GetTicksMsec());
 			_hud.Text = $"Platforms: {_platformsPassed}\nCoins: {_coins}\nTimer: {time.Hours:00}:{time.Minutes:00}:{time.Seconds:00}.{time.Milliseconds:000}";
+		}
+	}
+
+	private void OnMusicFinished()
+	{
+		if (_playing)
+		{
+			_music.Play();
+		}
+	}
+
+	private void OnStartMusicFinished()
+	{
+		if (!_playing)
+		{
+			_startMusic.Play();
 		}
 	}
 

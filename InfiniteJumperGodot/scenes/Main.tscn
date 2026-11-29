@@ -94,8 +94,8 @@ margin_left = -200.0
 margin_top = 10.0
 margin_right = -10.0
 margin_bottom = 55.0
-mouse_filter = 2
 focus_mode = 0
+mouse_filter = 2
 custom_fonts/font = ExtResource( 11 )
 text = "Fullscreen"
 
